@@ -295,7 +295,7 @@ backup_state() {
 }
 
 # ============================================
-# Actualización del sistema (tu bloque original, ampliado)
+# Actualización del sistema
 # ============================================
 update_system() {
   $SKIP_UPGRADE && { RESULT_SKIP+=("Actualización del sistema"); return 0; }
@@ -309,7 +309,7 @@ update_system() {
 
   runCritical "Actualizando repositorios" apt-get update
 
-  UPGRADABLE_BEFORE=$(apt list --upgradeable 2>/dev/null | grep -c upgradable || true)
+  UPGRADABLE_BEFORE=$(LC_ALL=C apt list --upgradeable 2>/dev/null | grep -c upgradable || true)
   info "Paquetes actualizables: $UPGRADABLE_BEFORE"
   apt list --upgradeable 2>/dev/null | tee -a "$LOG_FILE"
 
@@ -440,7 +440,7 @@ filter_existing_groups() {
   IFS=',' read -ra gs <<< "$1"
   for g in "${gs[@]}"; do
     [ -z "$g" ] && continue
-    if getent group "$g" >/dev/null; then out+=("$g"); else warn "El grupo '$g' no existe; se omite."; fi
+    if getent group "$g" >/dev/null; then out+=("$g"); else warn "El grupo '$g' no existe; se omite." >&2; fi
   done
   (IFS=','; echo "${out[*]:-}")
 }
@@ -954,7 +954,7 @@ show_banner() {
   bannerRow "$DRACULA_FOREGROUND" "          SYSTEM CONFIGURATION & OPTIMIZATION             "
   bannerRow "$DRACULA_PURPLE" "$blank"
   bannerBorder middle
-  bannerField "Version:"  "1.2.0"
+  bannerField "Version:"  "1.3.0"
   bannerField "Author:"   "Hulkiniano"
   bannerField "Platform:" "Kali Linux"
   bannerField "Script:"   "kali-setup.sh"
