@@ -48,7 +48,6 @@ NEW_USER=""
 USER_PASS=""
 EXTRA_GROUPS=""
 PROFILE=""
-USE_VBOX=""
 
 NEW_HOSTNAME=""
 TIMEZONE=""
@@ -92,8 +91,6 @@ Sistema:
   -p, --profile NAME       Instala metapaquete: default|headless|top10|web|wireless|large
       --skip-upgrade       No actualizar el sistema
       --skip-tools         No actualizar bases de datos/herramientas de Kali
-      --virtualbox         Instala las Guest Additions de VirtualBox (desde el CD)
-      --no-virtualbox      No instalar las Guest Additions
 
 General:
   -y, --yes                No hacer preguntas
@@ -138,8 +135,6 @@ parse_args() {
       -n|--dry-run)     DRY_RUN=true ;;
       --reboot)         AUTO_REBOOT=true ;;
       --force)          FORCE=true ;;
-      --virtualbox)     USE_VBOX=true ;;
-      --no-virtualbox)  USE_VBOX=false ;;
       -h|--help)        usage; exit 0 ;;
       *) printColoredMessage "$DRACULA_RED" "Opción desconocida: $1"; usage; exit 1 ;;
     esac
@@ -682,53 +677,6 @@ install_profile() {
   runCommand "Instalando metapaquete $meta" apt-get install -y "$meta"
 }
 
-# ============================================
-# VirtualBox Guest Additions (desde el CD)
-# ============================================
-find_vbox_additions() {
-  find /media /run/media /mnt -maxdepth 3 -type f -name 'VBoxLinuxAdditions.run' 2>/dev/null | head -n1
-}
-
-install_vbox_additions() {
-  info "Buscando VBoxLinuxAdditions.run (CD de Guest Additions)"
-  local installer mounted_here=""
-  installer=$(find_vbox_additions)
-
-  # CD insertado pero sin montar: intentar montarlo en solo lectura
-  if [ -z "$installer" ] && [ -b /dev/sr0 ] && ! $DRY_RUN; then
-    mkdir -p /mnt/vbox-ga
-    if mount -o ro /dev/sr0 /mnt/vbox-ga 2>/dev/null; then
-      mounted_here=/mnt/vbox-ga
-      [ -f /mnt/vbox-ga/VBoxLinuxAdditions.run ] && installer=/mnt/vbox-ga/VBoxLinuxAdditions.run
-    fi
-  fi
-
-  if [ -z "$installer" ]; then
-    warn "No se encontró VBoxLinuxAdditions.run (inserta el CD: Dispositivos > Insertar imagen de CD de Guest Additions)."
-    [ -n "$mounted_here" ] && { umount "$mounted_here" 2>/dev/null; rmdir "$mounted_here" 2>/dev/null; }
-    return 1
-  fi
-
-  successMessage "Encontrado: $installer"
-
-  runCommand "Instalando dependencias de compilación" \
-    apt-get install -y build-essential dkms "linux-headers-$(uname -r)" \
-  || runCommand "Instalando headers genéricos del kernel" \
-    apt-get install -y build-essential dkms linux-headers-amd64
-
-  # Se ejecuta con sh por si el CD está montado con noexec; ya somos root, no hace falta sudo
-  local rc=0
-  runCommand "Instalando VirtualBox Guest Additions" sh "$installer" || rc=$?
-
-  if [ -n "$mounted_here" ]; then
-    umount "$mounted_here" 2>/dev/null
-    rmdir "$mounted_here" 2>/dev/null
-  fi
-
-  FORCE_REBOOT_HINT=true   # los módulos nuevos necesitan reinicio
-  return "$rc"
-}
-
 install_utilities() {
   runCommand "Instalando utilidades básicas" \
     apt-get install -y git curl wget jq tmux htop neovim bat unzip net-tools seclists wordlists
@@ -745,12 +693,6 @@ install_utilities() {
     vmware)     runCommand "Instalando open-vm-tools" apt-get install -y open-vm-tools-desktop ;;
     kvm|qemu)   runCommand "Instalando spice-vdagent" apt-get install -y spice-vdagent ;;
   esac
-
-  # VirtualBox: solo si el usuario lo ha indicado (o se detecta en modo -y)
-  if [ "$USE_VBOX" = true ]; then
-    [ "$virt" != "oracle" ] && warn "No se detecta VirtualBox, pero indicaste que lo usas; se intentará igualmente."
-    install_vbox_additions || runCommand "Instalando guest additions de VirtualBox (paquete apt)" apt-get install -y virtualbox-guest-x11
-  fi
 }
 
 # ============================================
@@ -785,7 +727,6 @@ cleanup_system() {
 }
 
 needs_reboot() {
-  [ "${FORCE_REBOOT_HINT:-false}" = true ] && return 0
   [ -f /var/run/reboot-required ] && return 0
   local latest
   latest=$(ls -1 /lib/modules 2>/dev/null | sort -V | tail -1)
@@ -908,21 +849,6 @@ gather_inputs() {
     fi
   fi
 
-  # --- VirtualBox ---
-  if [ -z "$USE_VBOX" ]; then
-    local detected=""
-    [ "$(systemd-detect-virt 2>/dev/null)" = "oracle" ] && detected=" (detectado: VirtualBox)"
-    if is_interactive; then
-      if confirm "¿Usas VirtualBox? Se instalarán las Guest Additions desde el CD${detected}"; then
-        USE_VBOX=true
-      else
-        USE_VBOX=false
-      fi
-    else
-      [ -n "$detected" ] && USE_VBOX=true || USE_VBOX=false
-    fi
-  fi
-
   # --- Perfil de herramientas ---
   if [ -z "$PROFILE" ] && is_interactive && confirm "¿Quieres instalar un perfil de herramientas Kali?"; then
     profile_menu
@@ -943,7 +869,6 @@ show_plan() {
   printColoredMessage "$DRACULA_FOREGROUND" "  Hostname:              ${NEW_HOSTNAME:-sin cambios}"
   printColoredMessage "$DRACULA_FOREGROUND" "  Zona horaria:          ${TIMEZONE:-sin cambios}"
   printColoredMessage "$DRACULA_FOREGROUND" "  Locale:                ${NEW_LOCALE:-sin cambios}"
-  printColoredMessage "$DRACULA_FOREGROUND" "  Guest Additions VBox:  $([ "$USE_VBOX" = true ] && echo sí || echo no)"
   if [ -n "$NEW_USER" ]; then
     local pw="con contraseña"
     [ -z "$USER_PASS" ] && pw="sin contraseña (bloqueada)"
