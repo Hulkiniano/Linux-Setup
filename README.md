@@ -22,25 +22,25 @@ Evita repetir a mano la puesta a punto de cada Kali: actualizar el sistema, ajus
 5. Instala el perfil de herramientas elegido y las utilidades básicas (`git`, `tmux`, `neovim`, `seclists`, `wordlists`, entre otras).
 6. Actualiza las bases de datos de las herramientas, limpia el sistema (paquetes sin usar y registros antiguos) y muestra un informe.
 
-Los registros y las copias se guardan en `/var/log/kali-setup/`.
+Los registros y las copias se guardan en `/var/log/kali-bootstrap-toolkit/`.
 
 ## Uso
 
 ```bash
-git clone https://github.com/Hulkiniano/kali-setup.git
-cd kali-setup
-chmod +x kali-setup.sh
-sudo ./kali-setup.sh
+git clone https://github.com/Hulkiniano/kali-bootstrap-toolkit.git
+cd kali-bootstrap-toolkit
+chmod +x kali-bootstrap-toolkit.sh
+sudo ./kali-bootstrap-toolkit.sh
 ```
 
 Ejemplos:
 
 ```bash
 # Ver lo que haría, sin aplicar la configuración
-sudo ./kali-setup.sh --dry-run
+sudo ./kali-bootstrap-toolkit.sh --dry-run
 
 # Teclado español, usuario nuevo y las 10 herramientas principales
-sudo ./kali-setup.sh -k es -u pablo -p top10
+sudo ./kali-bootstrap-toolkit.sh -k es -u pablo -p top10
 ```
 
 ## Opciones principales
