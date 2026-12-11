@@ -939,7 +939,7 @@ show_banner() {
   bannerRow "$DRACULA_FOREGROUND" "          SYSTEM CONFIGURATION & OPTIMIZATION             "
   bannerRow "$DRACULA_PURPLE" "$blank"
   bannerBorder middle
-  bannerField "Version:"  "1.0.0"
+  bannerField "Version:"  "1.1.0"
   bannerField "Author:"   "Hulkiniano"
   bannerField "Platform:" "Kali Linux"
   bannerField "Script:"   "kali-setup.sh"
