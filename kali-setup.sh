@@ -695,17 +695,32 @@ install_utilities() {
   esac
 }
 
+# Arranca PostgreSQL y espera a que acepte conexiones antes de inicializar Metasploit
+init_metasploit_db() {
+  systemctl start postgresql 2>/dev/null
+  if command -v pg_isready >/dev/null 2>&1; then
+    local i
+    for i in $(seq 1 20); do
+      pg_isready -q 2>/dev/null && break
+      sleep 1
+    done
+  else
+    sleep 5
+  fi
+  msfdb init
+}
+
 # ============================================
 # Bases de datos y herramientas de Kali
 # ============================================
 update_tools() {
   $SKIP_TOOLS && { RESULT_SKIP+=("Actualización de herramientas"); return 0; }
 
-  command -v searchsploit >/dev/null 2>&1 && runCommand "Actualizando Exploit-DB" searchsploit -u
+  command -v searchsploit >/dev/null 2>&1 && runCommand "Actualizando Exploit-DB" apt-get install -y --only-upgrade exploitdb
   command -v nmap >/dev/null 2>&1 && runCommand "Actualizando scripts de nmap" nmap --script-updatedb
   command -v freshclam >/dev/null 2>&1 && runCommand "Actualizando firmas ClamAV" freshclam
   if command -v msfdb >/dev/null 2>&1; then
-    runCommand "Inicializando base de datos de Metasploit" msfdb init
+    runCommand "Inicializando base de datos de Metasploit" init_metasploit_db
   fi
   command -v updatedb >/dev/null 2>&1 && runCommand "Actualizando base de datos de locate" updatedb
 }
@@ -939,7 +954,7 @@ show_banner() {
   bannerRow "$DRACULA_FOREGROUND" "          SYSTEM CONFIGURATION & OPTIMIZATION             "
   bannerRow "$DRACULA_PURPLE" "$blank"
   bannerBorder middle
-  bannerField "Version:"  "1.1.0"
+  bannerField "Version:"  "1.2.0"
   bannerField "Author:"   "Hulkiniano"
   bannerField "Platform:" "Kali Linux"
   bannerField "Script:"   "kali-setup.sh"
